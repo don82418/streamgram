@@ -2602,7 +2602,7 @@ export class TelegramNestService {
     userToken: string,
     sessionString: string,
     channelId: string,
-    limit: number = 50,
+    limit: number = 250,
     offsetId: number = 0,
   ): Promise<import("./types").MediaSearchResult[]> {
     const client = await this.getClientForUser(userToken, sessionString);
