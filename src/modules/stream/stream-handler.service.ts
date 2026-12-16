@@ -349,7 +349,7 @@ export class StreamHandlerService {
         user.token,
         user.session_string,
         channelId,
-        200, // Limit to 50 videos
+        500, // Limit to 50 videos
         0, // No offset for now
       );
 
@@ -418,7 +418,7 @@ export class StreamHandlerService {
         user.token,
         user.session_string,
         channelId,
-        50, // Limit to 50 videos
+        250, // Limit to 50 videos
         0, // No offset
       );
 
