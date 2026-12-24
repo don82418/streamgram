@@ -2441,27 +2441,21 @@ export class TelegramNestService {
         let username = undefined;
         let memberCount = undefined;
 
-                if (entity instanceof Api.Channel) {
-          isTargetDialog = true;
-          username = (entity as any).username;
-          memberCount = (entity as any).participantsCount;
-          if (!channelId.startsWith("-100")) {
-            channelId = `-100${channelId}`;
-          }
-        } else if (entity instanceof Api.Chat) {
-          isTargetDialog = true;
-          memberCount = (entity as any).participantsCount;
-          if (!channelId.startsWith("-")) {
-            channelId = `-${channelId}`;
-          }
-        } else if (
-          dialog.isUser &&
-          entity instanceof Api.User &&
-          (entity as any).self
-        ) {
-          isTargetDialog = true;
-          title = "Saved Messages";
-        }
+          if (entity instanceof Api.Channel) {
+  isTargetDialog = true;
+  username = (entity as any).username;
+  memberCount = (entity as any).participantsCount;
+  if (!channelId.startsWith("-100")) {
+    channelId = `-100${channelId}`;
+  }
+} else if (entity instanceof Api.Chat) {
+  isTargetDialog = true;
+  memberCount = (entity as any).participantsCount;
+  if (!channelId.startsWith("-")) {
+    channelId = `-${channelId}`;
+  }
+}
+
 
 
         if (isTargetDialog) {
