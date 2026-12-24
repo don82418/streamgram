@@ -109,7 +109,7 @@ export default () => ({
     },
   },
   search: {
-    globalSearchLimit: 500,
+    globalSearchLimit: 200,
   },
   streaming: {
     maxRequestSize: 1024 * 1024, // 1MB
