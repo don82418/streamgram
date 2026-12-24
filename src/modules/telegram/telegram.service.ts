@@ -2441,18 +2441,16 @@ export class TelegramNestService {
         let username = undefined;
         let memberCount = undefined;
 
-        if (dialog.isChannel && entity instanceof Api.Channel) {
+                if (entity instanceof Api.Channel) {
           isTargetDialog = true;
           username = (entity as any).username;
           memberCount = (entity as any).participantsCount;
-          // Ensure ID starts with -100 if it's a channel (should already be true for Grammjs)
           if (!channelId.startsWith("-100")) {
             channelId = `-100${channelId}`;
           }
-        } else if (dialog.isGroup && entity instanceof Api.Chat) {
+        } else if (entity instanceof Api.Chat) {
           isTargetDialog = true;
           memberCount = (entity as any).participantsCount;
-          // Regular groups start with -
           if (!channelId.startsWith("-")) {
             channelId = `-${channelId}`;
           }
@@ -2464,6 +2462,7 @@ export class TelegramNestService {
           isTargetDialog = true;
           title = "Saved Messages";
         }
+
 
         if (isTargetDialog) {
           channels.push({
