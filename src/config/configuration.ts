@@ -102,14 +102,14 @@ export default () => ({
   },
   searchResults: {
     movie: {
-      totalResults: 20,
+      totalResults: 500,
     },
     series: {
-      totalResults: 20,
+      totalResults: 500,
     },
   },
   search: {
-    globalSearchLimit: 150,
+    globalSearchLimit: 500,
   },
   streaming: {
     maxRequestSize: 1024 * 1024, // 1MB
