@@ -1755,7 +1755,7 @@ export class TelegramNestService {
             new Api.messages.Search({
               peer: this.inputPeer(peer),
               q,
-              filter: new Api.InputMessagesFilterDocument(),
+              filter: new Api.InputMessagesFilterEmpty(),
               minDate: 0,
               maxDate: 0,
               offsetId: 0,
