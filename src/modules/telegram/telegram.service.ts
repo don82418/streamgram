@@ -1710,7 +1710,7 @@ export class TelegramNestService {
     return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  async searchMedia(
+    async searchMedia(
     client: TelegramClient,
     query: string,
     media: MediaDetails,
@@ -1723,6 +1723,85 @@ export class TelegramNestService {
     } finally {
       release();
     }
+  }
+
+  private async searchUserGroupsDirectly(
+    client: TelegramClient,
+    queries: string[],
+    media: MediaDetails,
+    language: string,
+  ): Promise<MediaSearchResult[]> {
+    const results: MediaSearchResult[] = [];
+    const dialogs = await client.getDialogs({ limit: 200 });
+
+    // סינון לקבוצות וסופר-קבוצות פעילות בלבד
+    const groups = dialogs.filter(
+      (d) =>
+        (d.entity instanceof Api.Channel && d.entity.megagroup && !d.entity.left) ||
+        (d.entity instanceof Api.Chat && !d.entity.left && !d.entity.deactivated),
+    );
+
+    // חיפוש לפי 2 השאילתות העיקריות (עברית ואנגלית) כדי לשמור על מהירות
+    const topQueries = queries.slice(0, 2);
+
+    for (const dialog of groups) {
+      if (!dialog.entity) continue;
+      const peer = this.playbackPeer(dialog.entity);
+      if (!peer) continue;
+
+      for (const q of topQueries) {
+        try {
+          const res = await client.invoke(
+            new Api.messages.Search({
+              peer: this.inputPeer(peer),
+              q,
+              filter: new Api.InputMessagesFilterDocument(),
+              minDate: 0,
+              maxDate: 0,
+              offsetId: 0,
+              addOffset: 0,
+              limit: 20,
+              maxId: 0,
+              minId: 0,
+              hash: bigInt(0),
+            }),
+          );
+
+          if (!("messages" in res)) continue;
+          for (const msg of res.messages) {
+            if (!(msg instanceof Api.Message) || !this.isVideoFromSearchResult(msg)) continue;
+            const fileName = this.extractFileNameFromSearchResult(msg);
+            const caption = msg.message || null;
+
+            // סינון שהקובץ באמת תואם לסרט או לפרק המבוקש
+            if (media.type === "movie" && !this.matchesMovieTitle({ fileName, caption } as MediaSearchResult, media, q)) {
+              continue;
+            }
+
+            const indicators = this.parseMediaIndicators(`${fileName ?? ""} ${caption ?? ""}`, language);
+
+            results.push({
+              peer,
+              chatId: peer.id,
+              channelTitle: dialog.title || "Group",
+              messageId: msg.id,
+              uploadedAt: this.extractUploadDateFromSearchResult(msg),
+              fileName,
+              fileSize: this.extractFileSizeFromSearchResult(msg),
+              mimeType: this.extractMimeTypeFromSearchResult(msg),
+              caption,
+              hasSubtitles: indicators.hasSubtitles,
+              isDubbed: indicators.isDubbed,
+              season: media.episodeInfo?.season,
+              episode: media.episodeInfo?.episode,
+            });
+          }
+        } catch {
+          // דילוג על קבוצות שחוסמות חיפוש
+        }
+      }
+    }
+    return results;
   }
 
   private async searchMediaWithClient(
@@ -1741,9 +1820,7 @@ export class TelegramNestService {
       throw new TelegramClientUnavailableError("Telegram client is not connected");
     }
 
-    // Tags live in Telegram: additions, edits and deletions must be visible on
-    // every request, independently of the longer-lived ordinary search cache.
-    const [tagResults, regularResults] = await Promise.all([
+    const [tagResults, regularResults, groupResults] = await Promise.all([
       inSearchPhase("tags", () => Promise.all(tagQueries.map(async (tagQuery) => {
         try {
           return (await this.performGlobalSearch(client, tagQuery, media, catalogId, language))
@@ -1756,7 +1833,9 @@ export class TelegramNestService {
       this.searchUntaggedMediaWithClient(
         client, query, media, user, catalogId, language, regularQueries,
       ),
+      this.searchUserGroupsDirectly(client, regularQueries, media, language),
     ]);
+
     this.clientManager.assertClientUsable(client);
     const limit = media.type === "movie"
       ? this.SEARCH_RESULTS.movie.totalResults
@@ -1770,11 +1849,14 @@ export class TelegramNestService {
         visible.push(hit);
       }
     }
-    const merged = this.removeDuplicates([...liveTags, ...visible], media, { preserveOrder: true });
+    const merged = this.removeDuplicates([...liveTags, ...visible, ...groupResults], media, { preserveOrder: true });
     const tagged = merged.filter((result) => result.customName);
     const ordinary = this.balanceEditions(merged.filter((result) => !result.customName));
     return [...tagged, ...ordinary].slice(0, limit);
   }
+
+  private async searchUntaggedMediaWithClient(
+
 
   private async searchUntaggedMediaWithClient(
     client: TelegramClient,
